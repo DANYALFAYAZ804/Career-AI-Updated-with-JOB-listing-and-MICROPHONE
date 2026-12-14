@@ -1,0 +1,29 @@
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DOCUMENTS_DIR: /app/documents
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000}
+    volumes:
+      - ./documents:/app/documents:ro
+      - student_data:/app/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Must be the URL your BROWSER uses to reach the backend.
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  student_data:
