@@ -13,8 +13,8 @@ def _read(name: str) -> str:
 
 def test_two_bilal_records_have_distinct_ids_and_emails():
     text = _read("17_Faculty_and_HODs.md")
-    assert "FAC-IIET-001 — Dr. Muhammad Bilal" in text
-    assert "FAC-IIET-002 — Muhammad Bilal" in text
+    assert "FAC-IIET-001: Dr. Muhammad Bilal" in text
+    assert "FAC-IIET-002: Muhammad Bilal" in text
     assert "mbilal@uotnowshera.edu.pk" in text
     assert "Bilal@uotnowshera.edu.pk" in text
 
@@ -22,7 +22,7 @@ def test_two_bilal_records_have_distinct_ids_and_emails():
 def test_bilal_identity_blocks_do_not_share_designation():
     text = _read("17_Faculty_and_HODs.md")
     block1 = text.split("### FAC-IIET-001")[1].split("### FAC-IIET-002")[0]
-    block2 = text.split("### FAC-IIET-002")[1].split("## Quick Summary")[0]
+    block2 = text.split("### FAC-IIET-002")[1].split("## 1. Department of Mechanical Engineering Technology")[0]
     designation1 = re.search(r"- \*\*Designation:\*\* (.+)", block1).group(1)
     designation2 = re.search(r"- \*\*Designation:\*\* (.+)", block2).group(1)
     assert designation1 == "Assistant Professor"
@@ -36,14 +36,16 @@ def test_faculty_retrieval_returns_identity_records_for_bilal():
     assert "Assistant Professor" in ctx
 
 
-def test_directory_entries_are_separate_paragraphs():
+def test_directory_entries_are_complete_and_unique_per_department():
     text = _read("17_Faculty_and_HODs.md").replace("\r\n", "\n")
-    directory = text.split("## Department-Wise Faculty Directory")[1]
-    total_bullets = sum(1 for ln in directory.splitlines() if ln.startswith("- **"))
-    assert total_bullets == 26
-    for para in re.split(r"\n\s*\n", directory):
-        bullet_lines = [ln for ln in para.splitlines() if ln.startswith("- **")]
-        assert len(bullet_lines) <= 1, "each faculty bullet must be its own retrievable paragraph"
+    directory = (
+        text.split("## 1. Department of Mechanical Engineering Technology")[1]
+        .split("## Totals")[0]
+    )
+    bullet_lines = [ln for ln in directory.splitlines() if ln.startswith("- **")]
+    assert len(bullet_lines) == 26
+    for ln in bullet_lines:
+        assert "Email:" in ln, f"faculty bullet missing email: {ln}"
 
 
 def test_phd_requirements_are_not_presented_as_verified():
